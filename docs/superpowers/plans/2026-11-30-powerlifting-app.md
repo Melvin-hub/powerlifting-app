@@ -54,7 +54,7 @@
   - S1 / Squat ligne 0 / semaine 2 : `rpePlanned "4"`, `load "87,5"`, `cells.rpeActual = {row:3, col:11}`, `cells.remark = {row:3, col:12}`.
   - Séance 2 / Squat ligne 1 : `sets 2, reps 3, rpePlanned "back off 10%"`, `load ""`.
   - Séance 3 : `Deadlift pause genoux` et `Deadlift comp` sont deux exercices distincts.
-  - Bien-être : `pain.weeks[1][1] = {row:86, col:2}` ; `form.weeks[6][4] = {row:91, col:14}`.
+  - Bien-être : `pain.weeks[1][1] = {row:87, col:2}` ; `form.weeks[6][4] = {row:92, col:14}`.
   - Forme « Sheet » : la même grille où les noms de séance/exercice sont recopiés sur toutes les lignes + `merges` → modèle identique (`deepEqual` sur `sessions`).
   - Grille sans tableaux bien-être → `wellness.pain === null`.
 - [ ] **Step 2:** `node --test tests/` → FAIL (`PL` absent).
