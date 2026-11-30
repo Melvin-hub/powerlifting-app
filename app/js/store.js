@@ -35,6 +35,7 @@ export function createStore(storage = globalThis.localStorage) {
       }
       write(K.queue, q);
     },
+    dismiss(id) { write(K.queue, api.getQueue().filter((x) => x.id !== id)); },
     // 'mine' : renvoyer ma valeur en acceptant la valeur actuelle du Sheet comme base.
     // 'sheet' : abandonner ma saisie.
     resolveConflict(id, choice) {

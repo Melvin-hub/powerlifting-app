@@ -21,7 +21,9 @@ réseau en salle et envoie les saisies dès que le réseau revient.
 Elle n'écrit **jamais** dans « RPE prévu » ni « Charge ». Chaque case est retrouvée par ses
 libellés (séance, exercice, semaine) au moment de l'écriture : si le coach ajoute des lignes,
 rien n'atterrit au mauvais endroit. Si une case a été modifiée dans le Sheet entre-temps,
-l'appli ne l'écrase pas et demande quoi garder.
+l'appli ne l'écrase pas et demande quoi garder. Si une case n'existe plus (exercice
+renommé, onglet supprimé), la saisie est gardée dans « À vérifier » au lieu d'être perdue.
+Les RPE et remarques sont écrits en texte (jamais transformés en date ou en formule).
 
 ## Installation (une seule fois)
 
@@ -33,7 +35,11 @@ l'appli ne l'écrase pas et demande quoi garder.
 2. Remplacer le contenu de `Code.gs` par celui de `apps-script/Code.gs`.
 3. **+ › Script** → nommer le fichier `Parser` → coller le contenu de `app/js/pl-core.js`.
 4. ⚙ **Paramètres du projet** → *Propriétés du script* → **Ajouter** :
-   `TOKEN` = un code secret long (ex. 20 caractères au hasard). Le noter.
+   - `TOKEN` = un code secret long (ex. 20 caractères au hasard). Le noter.
+   - `SHEET_IDS` = l'ID du Google Sheet du coach (la partie entre `/d/` et `/edit` dans son
+     lien). Si le coach crée un nouveau fichier, ajouter son ID séparé par une virgule.
+     Le script refuse tout autre Sheet : même avec le code secret, personne ne peut
+     toucher à tes autres fichiers.
 5. **Déployer › Nouveau déploiement** → type **Application Web** :
    - *Exécuter en tant que* : **Moi**
    - *Qui a accès* : **Tout le monde**

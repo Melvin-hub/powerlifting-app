@@ -58,3 +58,12 @@ test('findCell après insertion d\'une ligne par le coach', () => {
   const t = { session: 1, exercise: 'Squat comp', occ: 0, line: 2, week: 3, field: 'rpeActual' };
   assert.deepEqual(plain(PL.findCell(p, t)), { row: 6, col: 15 });
 });
+
+test('remarque : texte commençant par une charge n\'est pas une charge', () => {
+  assert.deepEqual(plain(PL.decodeRemark('5 kg de moins que prévu')), { loads: [], text: '5 kg de moins que prévu' });
+});
+
+test('remarque : charge inconnue conserve l\'alignement des séries', () => {
+  assert.equal(PL.encodeRemark({ loads: [null, 80], text: '' }), '? / 80 kg');
+  assert.deepEqual(plain(PL.decodeRemark('? / 80 kg — ok')), { loads: [null, 80], text: 'ok' });
+});

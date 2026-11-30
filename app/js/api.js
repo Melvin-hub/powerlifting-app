@@ -14,8 +14,11 @@ export function createApi({ url, token }) {
     const data = await res.json();
     if (!data.ok) {
       const e = new Error(data.error === 'auth' ? 'Code secret refusé' : data.error === 'sheet' ? 'Onglet introuvable'
-        : data.error === 'spreadsheet' ? 'Sheet inaccessible (droits ?)' : (data.message || data.error));
+        : data.error === 'spreadsheet' ? 'Sheet inaccessible (droits ?)'
+        : data.error === 'forbidden' ? 'Ce Sheet n\'est pas autorisé dans le script (SHEET_IDS)'
+        : data.error === 'config' ? 'Script incomplet : propriété SHEET_IDS manquante' : (data.message || data.error));
       e.fatal = true;
+      e.code = data.error;
       throw e;
     }
     return data;
@@ -56,6 +59,7 @@ export function createDemoApi(storage = globalThis.localStorage) {
         const pos = PL.findCell(program, en.target);
         if (!pos) return { status: 'notfound' };
         const current = g[pos.row][pos.col] || '';
+        if (norm(current) === norm(en.value)) return { status: 'ok' };
         if (norm(current) !== norm(en.expected)) return { status: 'conflict', current };
         g[pos.row][pos.col] = String(en.value);
         return { status: 'ok' };

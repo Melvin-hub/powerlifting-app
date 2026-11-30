@@ -6,7 +6,7 @@ import { ROOT, CORE_SRC, loadCore, fixtureGrid } from './load-core.mjs';
 
 const CODE = readFileSync(ROOT + 'apps-script/Code.gs', 'utf8');
 
-function makeEnv(grid, { token = 'secret', merges = [] } = {}) {
+function makeEnv(grid, { token = 'secret', merges = [], sheetIds = 'ID, AUTRE', failOn = null } = {}) {
   const g = grid.map((r) => r.slice());
   const written = [];
   const sheet = {
@@ -18,14 +18,18 @@ function makeEnv(grid, { token = 'secret', merges = [] } = {}) {
     }),
     getRange: (r, c) => ({
       getDisplayValue: () => (g[r - 1] && g[r - 1][c - 1]) || '',
-      setValue: (v) => { g[r - 1][c - 1] = String(v); written.push({ r: r - 1, c: c - 1, v }); },
+      setValue: (v) => {
+        if (failOn && failOn.r === r - 1 && failOn.c === c - 1) throw new Error('protégée');
+        const sv = typeof v === 'string' && v.startsWith("'") ? v.slice(1) : String(v);
+        g[r - 1][c - 1] = sv; written.push({ r: r - 1, c: c - 1, v });
+      },
     }),
     getName: () => 'Bloc 1 30/11',
   };
   const ss = { getSheets: () => [sheet], getSheetByName: (n) => (n === 'Bloc 1 30/11' ? sheet : null) };
   const ctx = {
     SpreadsheetApp: { openById: (id) => { if (id !== 'ID') throw new Error('nope'); return ss; }, flush() {} },
-    PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => (k === 'TOKEN' ? token : null) }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => (k === 'TOKEN' ? token : k === 'SHEET_IDS' ? sheetIds : null) }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     ContentService: {
       MimeType: { JSON: 'json' },
@@ -99,4 +103,40 @@ test('cible introuvable et champ interdit', () => {
   ] });
   assert.deepEqual(r.results.map((x) => x.status), ['notfound', 'notfound']);
   assert.equal(written.length, 0);
+});
+
+test('Sheet non autorisé refusé', () => {
+  const { call } = makeEnv(fixtureGrid(PL), { sheetIds: 'AUTRE' });
+  assert.deepEqual(call({ ...base, action: 'listSheets' }), { ok: false, error: 'forbidden' });
+  const { call: call2 } = makeEnv(fixtureGrid(PL), { sheetIds: null });
+  assert.deepEqual(call2({ ...base, action: 'listSheets' }), { ok: false, error: 'config' });
+});
+
+test('renvoi après coupure réseau : valeur déjà écrite = ok', () => {
+  const grid = fixtureGrid(PL);
+  grid[3][7] = '8';
+  const { call } = makeEnv(grid);
+  const r = call({ ...base, action: 'writeEntries', entries: [{ target, value: '8', expected: '' }] });
+  assert.deepEqual(r.results, [{ status: 'ok' }]);
+});
+
+test('une case qui refuse l\'écriture ne bloque pas les autres', () => {
+  const { call, g } = makeEnv(fixtureGrid(PL), { failOn: { r: 3, c: 7 } });
+  const r = call({ ...base, action: 'writeEntries', entries: [
+    { target, value: '8', expected: '' },
+    { target: { ...target, field: 'remark' }, value: 'ok', expected: '' },
+  ] });
+  assert.equal(r.results[0].status, 'error');
+  assert.equal(r.results[1].status, 'ok');
+  assert.equal(g[3][8], 'ok');
+});
+
+test('texte forcé : pas de date ni de formule', () => {
+  const { call, written } = makeEnv(fixtureGrid(PL));
+  call({ ...base, action: 'writeEntries', entries: [
+    { target, value: '8 / 8', expected: '' },
+    { target: { ...target, field: 'remark' }, value: '=dur', expected: '' },
+    { target: { ...target, line: 1 }, value: '8,5', expected: '' },
+  ] });
+  assert.deepEqual(written.map((w) => w.v), ["'8 / 8", "'=dur", 8.5]);
 });

@@ -91,3 +91,18 @@ test('relit les valeurs saisies', () => {
   assert.equal(p.sessions[0].exercises[0].lines[0].weeks[1].rpeActual, '8 / 8,5');
   assert.equal(p.wellness.pain.weeks[1][1].value, '3');
 });
+
+test('reps non numériques : l\'exercice reste bien attribué', () => {
+  const grid = fixtureGrid(PL);
+  // Séance 3 : Oiseau (ligne 29) en "12-15" + une 2e ligne sans nom
+  const fp = grid.findIndex((r) => r[2].trim() === 'Oiseau');
+  grid[fp][4] = '12-15';
+  grid[fp + 1] = grid[fp].slice(); grid[fp + 1][2] = ''; grid[fp + 1][3] = '2'; grid[fp + 1][4] = '15';
+  const s3 = PL.parseProgram(grid).sessions[2];
+  const ex = s3.exercises.find((e) => e.name === 'Oiseau');
+  assert.ok(ex, 'Oiseau présent');
+  assert.equal(ex.lines.length, 2);
+  assert.equal(ex.lines[0].reps, '12-15');
+  assert.equal(ex.lines[1].reps, 15);
+  assert.equal(s3.exercises.find((e) => e.name === 'Dips lestés').lines.length, 1);
+});

@@ -2,7 +2,9 @@
  * Passerelle entre l'appli et le Google Sheet du coach.
  * À déployer depuis le compte Google qui a les droits d'édition sur le Sheet.
  * Nécessite le fichier Parser.gs = copie exacte de app/js/pl-core.js.
- * Propriété de script obligatoire : TOKEN (code secret saisi dans l'appli).
+ * Propriétés de script obligatoires :
+ *   TOKEN     — code secret saisi dans l'appli ;
+ *   SHEET_IDS — ID(s) du/des Google Sheet autorisés, séparés par des virgules.
  */
 
 function doPost(e) {
@@ -24,6 +26,10 @@ function doGet() {
 function handle_(req) {
   var token = PropertiesService.getScriptProperties().getProperty('TOKEN');
   if (!token || req.token !== token) return { ok: false, error: 'auth' };
+  var allowed = String(PropertiesService.getScriptProperties().getProperty('SHEET_IDS') || '')
+    .split(',').map(function (x) { return x.trim(); }).filter(String);
+  if (!allowed.length) return { ok: false, error: 'config' };
+  if (allowed.indexOf(req.spreadsheetId) < 0) return { ok: false, error: 'forbidden' };
 
   var ss;
   try { ss = SpreadsheetApp.openById(req.spreadsheetId); }
@@ -68,14 +74,20 @@ function writeEntries_(sheet, entries) {
       if (!WRITABLE_[t.field]) return { status: 'notfound' };
       var pos = PL.findCell(program, t);
       if (!pos) return { status: 'notfound' };
-      var range = sheet.getRange(pos.row + 1, pos.col + 1);
-      var current = range.getDisplayValue();
-      if (!same_(current, en.expected)) return { status: 'conflict', current: current };
-      var v = String(en.value == null ? '' : en.value);
-      // Une valeur numérique seule (ex. "8,5") est écrite comme nombre pour rester exploitable par le coach.
-      var n = PL.num(v);
-      range.setValue(n != null && (t.field === 'pain' || t.field === 'form' || v.indexOf('/') < 0 && t.field === 'rpeActual') ? n : v);
-      return { status: 'ok' };
+      try {
+        var range = sheet.getRange(pos.row + 1, pos.col + 1);
+        var current = range.getDisplayValue();
+        var v = String(en.value == null ? '' : en.value);
+        if (same_(current, v)) return { status: 'ok' }; // déjà écrit (renvoi après coupure réseau)
+        if (!same_(current, en.expected)) return { status: 'conflict', current: current };
+        // Nombre seul (ex. « 8,5 ») écrit comme nombre ; tout le reste forcé en texte
+        // (sinon « 8 / 8 » deviendrait une date et « =… » une formule).
+        var n = PL.num(v);
+        range.setValue(n != null && t.field !== 'remark' ? n : (v ? "'" + v : ''));
+        return { status: 'ok' };
+      } catch (err) {
+        return { status: 'error', message: String(err && err.message || err) };
+      }
     });
     SpreadsheetApp.flush();
     return results;

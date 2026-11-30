@@ -1,6 +1,6 @@
 /* global PL */
 import { createStore } from './store.js';
-import { flush } from './sync.js';
+import { flush, isPending } from './sync.js';
 import { createTimer } from './timer.js';
 import { createApi, createDemoApi, DEMO_SHEET } from './api.js';
 
@@ -52,12 +52,22 @@ function currentData() {
   if (!cache) return null;
   const grid = cache.grid.map((r) => r.slice());
   for (const it of pendingFor(ref.blockKey)) {
-    if (it.cell && grid[it.cell.row]) grid[it.cell.row][it.cell.col] = it.value;
+    if (it.cell && it.orphan === undefined && grid[it.cell.row]) grid[it.cell.row][it.cell.col] = it.value;
   }
   return { ref, cache, program: PL.parseProgram(grid, cache.merges) };
 }
 
-async function refresh({ quiet = false } = {}) {
+// Lecture et envoi ne se chevauchent jamais : une lecture faite avant une écriture
+// écraserait la copie locale avec une version périmée.
+let netChain = Promise.resolve();
+function exclusive(fn) {
+  const p = netChain.then(fn);
+  netChain = p.catch(() => {});
+  return p;
+}
+
+function refresh(opts) { return exclusive(() => doRefresh(opts)); }
+async function doRefresh({ quiet = false } = {}) {
   const ref = blockRef();
   if (!ref) return;
   try {
@@ -66,7 +76,7 @@ async function refresh({ quiet = false } = {}) {
     // Le coach a pu déplacer des lignes : recaler la position des saisies en attente.
     const program = PL.parseProgram(grid, merges);
     store.replaceQueue(store.getQueue().map((it) => (it.blockKey === ref.blockKey
-      ? { ...it, cell: PL.findCell(program, it.target) || it.cell } : it)));
+      ? { ...it, cell: PL.findCell(program, it.target) } : it)));
     ui.lastError = null;
     if (!quiet) toast('Programme à jour');
   } catch (e) {
@@ -77,27 +87,41 @@ async function refresh({ quiet = false } = {}) {
 }
 
 let syncTimer = null;
+let retryDelay = 5000;
 function scheduleSync(delay = 1200) {
   clearTimeout(syncTimer);
   syncTimer = setTimeout(syncNow, delay);
 }
-async function syncNow() {
-  if (ui.syncing || !configured()) return;
-  if (!store.getQueue().some((x) => x.conflict === undefined)) { render(); return; }
+function syncNow() { return exclusive(doSync); }
+async function doSync() {
+  if (!configured() || !store.getQueue().some(isPending)) { render(); return; }
   ui.syncing = true; renderSync();
+  let r = null;
   try {
-    const r = await flush(store, api());
+    r = await flush(store, api());
     ui.lastError = r.error ? r.error.message : null;
     if (r.conflicts.length) toast(r.conflicts.length + ' saisie(s) en conflit avec le Sheet');
-    if (r.notfound.length) toast(r.notfound.length + ' saisie(s) sans case correspondante dans le Sheet (ignorées)');
+    if (r.notfound.length) toast(r.notfound.length + ' saisie(s) sans case dans le Sheet : voir « À vérifier »');
+    if (r.errors.length) toast('Le Sheet a refusé une écriture : ' + r.errors[0].message);
+    if (r.error?.fatal) toast(r.error.message);
   } finally {
     ui.syncing = false;
     render();
   }
+  // Nouvelles saisies arrivées pendant l'envoi, ou réseau en panne : on retente.
+  if (r && (r.error || r.errors.length)) {
+    scheduleSync(retryDelay);
+    retryDelay = Math.min(retryDelay * 2, 120000);
+  } else {
+    retryDelay = 5000;
+    if (store.getQueue().some(isPending)) scheduleSync();
+  }
 }
 
-function enqueue(ref, cache, target, cell, value) {
+function enqueue(ref, _cache, target, cell, value) {
   if (!cell) return;
+  // Toujours la copie la plus récente du Sheet (un envoi a pu la mettre à jour entre-temps).
+  const cache = store.getCache(ref.blockKey) || _cache;
   const expected = (cache.grid[cell.row] && cache.grid[cell.row][cell.col]) || '';
   store.enqueue({ blockKey: ref.blockKey, spreadsheetId: ref.spreadsheetId, sheetName: ref.sheetName, target, value, expected, cell });
 }
@@ -276,24 +300,31 @@ function renderWellness(d, s, w) {
 }
 
 function renderConflicts() {
-  const list = store.getQueue().filter((x) => x.conflict !== undefined);
+  const list = store.getQueue().filter((x) => !isPending(x));
   if (!list.length) return null;
   const label = (t) => (t.field === 'pain' ? 'Douleur' : t.field === 'form' ? 'Forme' : t.exercise + ' l.' + (t.line + 1) + (t.field === 'remark' ? ' (remarque)' : ' (RPE)'))
     + ' · Sem ' + t.week + ' · Séance ' + t.session;
   return h('section', { class: 'card conflict' }, h('h2', {}, 'À vérifier'),
     h('p', { class: 'muted' }, 'Ces cases ont été modifiées dans le Sheet depuis ta saisie.'),
-    list.map((it) => h('div', { class: 'cf' },
+    list.map((it) => (it.orphan !== undefined ? h('div', { class: 'cf' },
+      h('p', {}, h('b', {}, label(it.target)), it.sheetName && h('small', { class: 'muted' }, ' · ' + it.sheetName)),
+      h('p', {}, it.orphan === 'sheet' ? 'Onglet introuvable dans le Sheet.' : 'Case introuvable dans le Sheet (exercice renommé ou déplacé ?).',
+        ' Ta saisie : ', h('code', {}, it.value || '(vide)'), ' — note-la à la main si besoin.'),
+      h('div', { class: 'row' },
+        h('button', { class: 'btn ghost', onclick: () => { const { orphan, ...rest } = it; store.replaceQueue(store.getQueue().map((x) => (x.id === it.id ? rest : x))); scheduleSync(0); } }, 'Réessayer'),
+        h('button', { class: 'btn ghost', onclick: () => { store.dismiss(it.id); render(); } }, 'Supprimer')))
+    : h('div', { class: 'cf' },
       h('p', {}, h('b', {}, label(it.target))),
       h('p', {}, 'Sheet : ', h('code', {}, it.conflict || '(vide)'), ' — Toi : ', h('code', {}, it.value || '(vide)')),
       h('div', { class: 'row' },
         h('button', { class: 'btn', onclick: () => { store.resolveConflict(it.id, 'mine'); scheduleSync(0); render(); } }, 'Garder la mienne'),
-        h('button', { class: 'btn ghost', onclick: () => { store.resolveConflict(it.id, 'sheet'); refresh({ quiet: true }); } }, 'Garder le Sheet')))));
+        h('button', { class: 'btn ghost', onclick: () => { store.resolveConflict(it.id, 'sheet'); refresh({ quiet: true }); } }, 'Garder le Sheet'))))));
 }
 
 function renderSync() {
   const pill = $('#sync');
   const q = store.getQueue();
-  const conflicts = q.filter((x) => x.conflict !== undefined).length;
+  const conflicts = q.filter((x) => !isPending(x)).length;
   const pending = q.length - conflicts;
   let text = '✓', cls = 'ok', title = 'Tout est enregistré dans le Sheet';
   if (ui.syncing) { text = '↻'; cls = 'busy'; title = 'Envoi…'; }
@@ -423,6 +454,7 @@ const fmtTime = (sec) => Math.floor(sec / 60) + ':' + String(sec % 60).padStart(
 let beeped = false;
 let audio = null;
 let wakeLock = null;
+let wakeBusy = false;
 
 function unlockAudio() {
   if (audio) return;
@@ -443,12 +475,14 @@ function beep() {
   if (navigator.vibrate) navigator.vibrate([400, 150, 400, 150, 400]);
 }
 async function keepAwake(on) {
+  if (wakeBusy) return;
+  wakeBusy = true;
   try {
     if (on && !wakeLock && 'wakeLock' in navigator && document.visibilityState === 'visible') {
       wakeLock = await navigator.wakeLock.request('screen');
       wakeLock.addEventListener('release', () => { wakeLock = null; });
     } else if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
-  } catch { wakeLock = null; }
+  } catch { wakeLock = null; } finally { wakeBusy = false; }
 }
 
 function startRest(sec) { unlockAudio(); timer.start(sec); beeped = false; tick(); }
@@ -496,7 +530,7 @@ function init() {
   $('#sync').onclick = () => { syncNow(); toast($('#sync').title); };
   $('#block').onclick = openSettings;
   document.addEventListener('pointerdown', unlockAudio, { once: true });
-  window.addEventListener('online', () => { syncNow(); refresh({ quiet: true }); });
+  window.addEventListener('online', () => { syncNow(); refresh({ quiet: true }); }); // exécutés l'un après l'autre
   window.addEventListener('offline', renderSync);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') { tick(); syncNow(); }

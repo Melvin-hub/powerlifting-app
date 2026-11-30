@@ -150,12 +150,17 @@ var PL = (function () {
         break; // autre zone (SBD, tableaux…) : fin du programme
       }
       if (r === hr || !session) continue;
-      var sets = num(cell(g, r, colSets)), reps = num(cell(g, r, colReps));
+      var setsRaw = cell(g, r, colSets).trim(), repsRaw = cell(g, r, colReps).trim();
       var rawName = cell(g, r, colName).trim();
-      if (sets == null || reps == null) {
-        if (!rawName) { lastName = ''; exercise = null; }
+      var hasPlan = weekCols.some(function (w) { return cell(g, r, w.rpePlanned).trim(); });
+      // Une ligne de séries : un nombre de séries, ou au moins des reps / un RPE prévu sous un nom.
+      var isLine = num(setsRaw) != null || (rawName || lastName) && (repsRaw || hasPlan) && (setsRaw || repsRaw);
+      if (!isLine) {
+        if (rawName) lastName = rawName; else { lastName = ''; exercise = null; }
         continue;
       }
+      var sets = num(setsRaw) != null ? num(setsRaw) : 1;
+      var reps = num(repsRaw) != null ? num(repsRaw) : repsRaw;
       var name = rawName || lastName;
       if (!exercise || name !== exercise.name) {
         var occ = session.exercises.filter(function (e) { return e.name === name; }).length;
@@ -189,14 +194,18 @@ var PL = (function () {
     return String(s || '').split('/').map(function (x) { return num(x); }).filter(function (x) { return x != null; });
   }
 
-  var REMARK_RE = /^\s*(\d+(?:[.,]\d+)?(?:\s*\/\s*\d+(?:[.,]\d+)?)*)\s*kg\b\s*(?:[—–-]\s*)?([\s\S]*)$/i;
+  // « 83 kg », « 83 / ? / 80 kg — texte » ; « 5 kg de moins… » reste du texte.
+  var LOAD_TOKEN = '(?:\\d+(?:[.,]\\d+)?|\\?)';
+  var REMARK_RE = new RegExp('^\\s*(' + LOAD_TOKEN + '(?:\\s*\\/\\s*' + LOAD_TOKEN + ')*)\\s*kg\\s*(?:[—–]\\s*([\\s\\S]*))?$', 'i');
   function encodeRemark(o) {
-    var loads = (o && o.loads || []).filter(function (x) { return x != null; });
+    var loads = (o && o.loads || []).slice();
+    while (loads.length && loads[loads.length - 1] == null) loads.pop();
     var text = String(o && o.text || '').trim();
     var prefix = '';
-    if (loads.length) {
+    if (loads.some(function (x) { return x != null; })) {
       var same = loads.every(function (x) { return x === loads[0]; });
-      prefix = (same ? fmt(loads[0]) : loads.map(fmt).join(' / ')) + ' kg';
+      var f = function (x) { return x == null ? '?' : fmt(x); };
+      prefix = (same ? f(loads[0]) : loads.map(f).join(' / ')) + ' kg';
     }
     if (prefix && text) return prefix + ' — ' + text;
     return prefix || text;
@@ -204,7 +213,8 @@ var PL = (function () {
   function decodeRemark(s) {
     var m = REMARK_RE.exec(String(s || ''));
     if (!m) return { loads: [], text: String(s || '').trim() };
-    return { loads: decodeRpes(m[1]), text: m[2].trim() };
+    var loads = m[1].split('/').map(function (x) { return x.trim() === '?' ? null : num(x); });
+    return { loads: loads, text: (m[2] || '').trim() };
   }
 
   function backoffPct(s) {
