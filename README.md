@@ -33,7 +33,11 @@ Les RPE et remarques sont écrits en texte (jamais transformés en date ou en fo
 
 1. Aller sur <https://script.google.com> → **Nouveau projet**. Le nommer « Force passerelle ».
 2. Remplacer le contenu de `Code.gs` par celui de `apps-script/Code.gs`.
-3. **+ › Script** → nommer le fichier `Parser` → coller le contenu de `app/js/pl-core.js`.
+3. Ajouter un 2ᵉ fichier au projet : dans la colonne de gauche, à côté de **Fichiers**,
+   cliquer sur **+** → **Script** → taper `Parser` puis Entrée (Google ajoute `.gs`). Effacer
+   la petite fonction vide qu'il contient et coller **tout** le contenu de
+   `app/js/pl-core.js`, puis 💾 Enregistrer. (`Code.gs` utilise ce fichier pour lire le
+   programme du coach ; c'est le même code que dans l'appli.)
 4. ⚙ **Paramètres du projet** → *Propriétés du script* → **Ajouter** :
    - `TOKEN` = un code secret long (ex. 20 caractères au hasard). Le noter.
    - `SHEET_IDS` = l'ID du Google Sheet du coach (la partie entre `/d/` et `/edit` dans son
