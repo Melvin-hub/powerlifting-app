@@ -12,8 +12,10 @@ programme séance par séance depuis son téléphone, en salle, et les résultat
 
 ## Contraintes absolues
 - Ne modifie **jamais** les fichiers de `src/` : ce sont des exports CSV du Sheet, ajoutés au
-  fil de l'eau. Ils servent seulement de fixtures de test (lecture seule) ; pour une démo,
-  copie-les ailleurs.
+  fil de l'eau. Ne les versionne pas (`src/` dans `.gitignore`) : le programme du coach ne
+  doit pas finir sur un dépôt public. Pour les tests et la démo, crée un programme
+  **fictif** de même structure (`tests/fixtures/`) ; si `src/` contient des CSV, un test
+  vérifie seulement qu'ils se lisent.
 - L'appli n'écrit **jamais** dans les colonnes « RPE prévu » et « Charge » du coach. Elle
   n'écrit que : RPE réel, remarque, douleur, forme.
 - Ne jamais écraser une case modifiée dans le Sheet entre la lecture et l'écriture : signaler
@@ -116,7 +118,7 @@ programme séance par séance depuis son téléphone, en salle, et les résultat
 - Après un rechargement du Sheet, recalculer la position des saisies en attente.
 
 ## Tests et vérification
-- `npm test` (node --test, sans dépendance) : parseur sur les CSV de `src/` (y compris une
+- `npm test` (node --test, sans dépendance) : parseur sur le programme fictif (y compris une
   variante « Sheet » avec fusions, une avec ligne insérée, une sans tableaux bien-être),
   formats, ciblage, passerelle Apps Script avec faux services Google (auth, lecture,
   écriture, conflit, introuvable, champ interdit), file de synchro (hors ligne, conflit,

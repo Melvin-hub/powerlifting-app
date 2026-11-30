@@ -14,7 +14,7 @@ export function loadCore() {
   return ctx.PL;
 }
 
-// Lecture seule de la fixture : ne jamais écrire dans src/.
+// Programme fictif (même structure que l'export du coach) : le vrai programme n'est pas versionné.
 export function fixtureGrid(PL) {
   return PL.parseCsv(readFileSync(root + 'tests/fixtures/programme-fictif.csv', 'utf8'));
 }

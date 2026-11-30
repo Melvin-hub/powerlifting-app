@@ -6,7 +6,10 @@ réseau en salle et envoie les saisies dès que le réseau revient.
 
 - `app/` — l'appli (HTML/CSS/JS sans build), à héberger en HTTPS.
 - `apps-script/` — la passerelle Google Apps Script qui lit et écrit le Sheet.
-- `src/` — exports CSV du coach, **jamais modifiés** : servent d'exemples et de tests.
+- `src/` — exports CSV du coach, **jamais modifiés** et **non versionnés** (`.gitignore`) :
+  le programme du coach ne part pas sur GitHub. S'ils sont présents, `npm test` vérifie
+  qu'ils se lisent bien. Les tests et la démo utilisent un programme fictif
+  (`tests/fixtures/programme-fictif.csv`).
 - `tests/` — `npm test` (Node ≥ 20, aucune dépendance).
 - `docs/superpowers/` — conception et plan.
 

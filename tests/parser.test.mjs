@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { loadCore, fixtureGrid } from './load-core.mjs';
+import { readdirSync, readFileSync, existsSync } from 'node:fs';
+import { loadCore, fixtureGrid, ROOT } from './load-core.mjs';
 
 const PL = loadCore();
 const plain = (x) => JSON.parse(JSON.stringify(x));
@@ -106,3 +107,13 @@ test('reps non numériques : l\'exercice reste bien attribué', () => {
   assert.equal(ex.lines[1].reps, 15);
   assert.equal(s3.exercises.find((e) => e.name === 'Dips lestés').lines.length, 1);
 });
+
+// Exports réels du coach dans src/ (non versionnés, lecture seule) : vérifiés s'ils sont présents.
+const SRC = ROOT + 'src/';
+for (const f of existsSync(SRC) ? readdirSync(SRC).filter((x) => x.endsWith('.csv')) : []) {
+  test('export du coach lisible : ' + f, () => {
+    const p = PL.parseProgram(PL.parseCsv(readFileSync(SRC + f, 'utf8')));
+    assert.ok(p.weeks.length > 0, 'semaines trouvées');
+    assert.ok(p.sessions.length > 0 && p.sessions.every((s) => s.exercises.length > 0), 'séances trouvées');
+  });
+}

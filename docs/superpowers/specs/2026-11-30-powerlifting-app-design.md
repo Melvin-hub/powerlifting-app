@@ -5,9 +5,10 @@ Date : 2026-11-30
 ## Intention et pourquoi
 
 Un coach fournit à l'athlète des programmes de force athlétique dans un Google Sheet
-**« Programme du coach »** (ID `<ID du Sheet>`, propriété du
+**du coach** (son ID se saisit dans les réglages de l'appli ; propriété du
 coach, partagé avec l'athlète). **C'est la source de vérité.** Un ancien export CSV de
-ce Sheet est dans `src/programmation_1.csv` : il sert uniquement de fixture de test. Aujourd'hui l'athlète
+ce Sheet est dans `src/` (non versionné) ; les tests utilisent un programme fictif de même
+structure (`tests/fixtures/programme-fictif.csv`). Aujourd'hui l'athlète
 doit ouvrir le Sheet sur son téléphone pour noter son RPE réel, ses remarques, etc. —
 lent et pénible en salle, et il doit changer d'appli pour chronométrer ses repos.
 
@@ -220,7 +221,7 @@ sans réponse) — à confirmer auprès du coach ; J5 inutilisé avec 4 séances
 - Approche A (PWA + passerelle vers le Sheet).
 - Écriture directe dans le Google Sheet.
 - Ne jamais modifier les fichiers de `src/`.
-- Le Google Sheet « Programme du coach » est la source, `src/` n'est qu'un exemple.
+- Le Google Sheet du coach est la source, `src/` n'est qu'un exemple.
 - Accès en édition via le compte Gmail personnel de l'athlète.
 - Chrono intégré, accessible à tout moment.
 
