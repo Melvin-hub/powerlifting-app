@@ -87,7 +87,7 @@ programme séance par séance depuis son téléphone, en salle, et les résultat
   une puce par série (faites en ordre ; la suivante en surbrillance), ✎ remarque.
 - Toucher une série : panneau du bas avec charge (±2,5 kg, modifiable), boutons RPE 6 à 10
   par 0,5 (« plus bas… » révèle 1 à 5,5). Un appui sur un RPE enregistre la série, ferme le
-  panneau et lance le chrono. On peut corriger une série faite et effacer la dernière.
+  panneau (sans toucher au chrono). On peut corriger une série faite et effacer la dernière.
 - Fin de séance : douleur et forme 0–10.
 - Carte « À vérifier » pour les conflits.
 - Réglages : lien du Sheet (en extraire l'ID), URL du script, code secret, « Se connecter »
@@ -95,6 +95,8 @@ programme séance par séance depuis son téléphone, en salle, et les résultat
   servi localement, même logique que la passerelle).
 
 ## Chrono (toujours visible en bas)
+- Outil indépendant : il ne démarre **jamais** tout seul (pas de lancement à la validation
+  d'une série), seulement via ▶ ou un préréglage.
 - Basé sur une heure de fin persistée (juste même si l'écran se verrouille ou si l'appli est
   relancée). Préréglages 1:30 / 2:00 / 3:00 / 5:00, ▶/⏸, +15 s, ↺, défaut 3:00.
 - Fin : bip WebAudio + vibration ; Wake Lock pour garder l'écran allumé pendant le décompte.

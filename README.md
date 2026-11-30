@@ -78,7 +78,7 @@ dans le téléphone).
 
 - L'appli ouvre directement la prochaine séance non terminée.
 - Toucher la série à faire → ajuster la charge si besoin (±2,5) → toucher le RPE :
-  la série est enregistrée et le chrono démarre.
+  la série est enregistrée.
 - ✎ pour une remarque. En bas de séance : douleur et forme.
 - Pastille en haut : ✓ tout est envoyé · ↑n en attente · !n à vérifier.
 - ⟳ recharge le programme (modifs du coach). Nouveau bloc = nouvel onglet : le choisir
@@ -86,7 +86,8 @@ dans le téléphone).
 
 ### Chrono
 
-Toujours visible en bas : 1:30 / 2:00 / 3:00 / 5:00, pause, +15 s, remise à zéro ; durée par
+Outil indépendant, toujours visible en bas ; il ne démarre jamais tout seul (▶ ou un
+préréglage pour le lancer) : 1:30 / 2:00 / 3:00 / 5:00, pause, +15 s, remise à zéro ; durée par
 défaut dans les réglages. L'écran reste allumé pendant le décompte. Bip + vibration à la fin
 (pas de vibration sur iPhone ; si l'appli est en arrière-plan à la fin du repos, l'alerte
 retentit au retour dans l'appli — le temps affiché reste juste).

@@ -364,8 +364,7 @@ function openSetSheet(d, s, ex, line, w, k) {
   const step = (dx) => { const v = (readLoad() ?? 0) + dx; loadEl.value = PL.fmt(Math.max(0, v)); };
   const pick = (rpe) => {
     saveSet(d, s, ex, line, w, k, rpe, readLoad());
-    closeSheet();
-    if (!done) startRest(settings().rest);
+    closeSheet(); // le chrono reste indépendant : il ne démarre que sur action de l'athlète
   };
   const rpeBtn = (v) => h('button', { class: 'rpeb' + (done && st.rpes[k] === v ? ' on' : ''), onclick: () => pick(v) }, PL.fmt(v));
   const high = [], low = [];

@@ -166,7 +166,8 @@ sans réponse) — à confirmer auprès du coach ; J5 inutilisé avec 4 séances
   (ex. `8 / 8,5 / 9`) ; une ligne d'une seule série reçoit juste `8`. Une ligne
   partiellement faite est écrite telle quelle (ex. `8 / 8,5`) et reste « en cours ».
   Le parseur relit ce format pour réafficher l'état.
-- Valider une série démarre automatiquement le chrono avec la durée par défaut.
+- Valider une série ne touche pas au chrono : il est indépendant et ne démarre que si
+  l'athlète le lance (▶ ou un préréglage).
 - Remarque : champ texte optionnel par ligne.
 - Back-off : charge indicative calculée = charge de la ligne de série principale
   précédente du même exercice × (1 − %), arrondie au 2,5 kg. Affichée comme

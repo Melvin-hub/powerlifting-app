@@ -1,5 +1,5 @@
 // Cache de l'appli pour un fonctionnement hors ligne. Changer VERSION à chaque mise à jour des fichiers.
-const VERSION = 'force-v2';
+const VERSION = 'force-v3';
 const SHELL = [
   './', 'index.html', 'style.css', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png',
   'js/pl-core.js', 'js/app.js', 'js/api.js', 'js/store.js', 'js/sync.js', 'js/timer.js',
