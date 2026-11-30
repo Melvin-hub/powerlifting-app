@@ -101,7 +101,7 @@ résultats dans son Sheet sans que personne ne recopie quoi que ce soit.
   pour fonctionner hors ligne. Hébergée gratuitement en HTTPS (GitHub Pages ou
   équivalent). Choix exact de la stack front laissé au builder, avec une préférence
   pour la légèreté (vanilla JS ou micro-framework, pas de build lourd).
-- Stockage local (IndexedDB) : dernière copie de chaque bloc + file d'attente des
+- Stockage local (localStorage — données minuscules, API synchrone ; IndexedDB prévu initialement) : dernière copie de chaque bloc + file d'attente des
   saisies non synchronisées.
 
 ### 3. Parsing du programme (côté appli)
@@ -204,7 +204,7 @@ sans réponse) — à confirmer auprès du coach ; J5 inutilisé avec 4 séances
   introuvable ou ambiguë, rien n'est écrit et l'appli le signale. *Choix de Claude
   (suite à la relecture).*
 
-- Chaque saisie est enregistrée immédiatement en local (IndexedDB) et ajoutée à une
+- Chaque saisie est enregistrée immédiatement en local (localStorage) et ajoutée à une
   file d'attente.
 - La file est envoyée par lots dès que le réseau est disponible (au retour en ligne,
   à l'ouverture, et via le bouton ⟳).
