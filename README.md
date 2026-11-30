@@ -106,3 +106,4 @@ cd app && python3 -m http.server 8000   # puis http://localhost:8000 (mode démo
 Quand un fichier de `app/` change, incrémenter `VERSION` dans `app/sw.js` pour que les
 téléphones récupèrent la nouvelle version. Si `app/js/pl-core.js` change, recopier son
 contenu dans `Parser.gs` et redéployer la passerelle.
+# powerlifting-app
